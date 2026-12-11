@@ -2,7 +2,9 @@ name: Harmony uptime watch
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # Queue a successor well before the active day's checks run out.
+    # At most one batch runs and one waits. No workflow triggers itself.
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       test_url:
@@ -19,35 +21,88 @@ concurrency:
 
 jobs:
   check:
+    name: ${{ inputs.test_url != '' && 'test' || 'check' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-
-      - name: Load state
-        run: |
-          git fetch origin state --depth=1 2>/dev/null && git worktree add state-branch origin/state 2>/dev/null \
-            || { git worktree add --detach state-branch && (cd state-branch && git checkout --orphan state-tmp && git rm -rfq .); }
-
       - name: Check Harmony
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          CHECK_URL: ${{ (github.event_name == 'workflow_dispatch' && inputs.test_url != '') && inputs.test_url || 'https://harmony.storybuds.ai/healthz' }}
-          STATE_FILE: state-branch/${{ (github.event_name == 'workflow_dispatch' && inputs.test_url != '') && 'test-state.json' || 'state.json' }}
-          LABEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.test_url != '') && '[TEST] ' || '' }}
-          MIN_GAP_MINUTES: ${{ (github.event_name == 'workflow_dispatch' && inputs.test_url != '') && '0' || '9' }}
-          FAST: ${{ (github.event_name == 'workflow_dispatch' && inputs.test_url != '') && '1' || '' }}
-        run: node check.js
+          TEST_URL: ${{ inputs.test_url }}
+        run: bash run-probe.sh
 
-      - name: Save state
-        if: always()
-        run: |
-          cd state-branch
-          git config user.name 'harmony-uptime'
-          git config user.email 'harmony-uptime@users.noreply.github.com'
-          git add -A
-          # Only commit when something other than the check timestamp changed.
-          if ! git diff --cached --quiet; then
-            git commit -qm "state: $(date -u +%FT%TZ)"
-            git push -q origin HEAD:refs/heads/state
-          fi
+  # A manual test with a different URL is always just one probe.
+  # Continue after a failed check so the next probe can retry delivery.
+  block_01:
+    needs: check
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_02:
+    needs: block_01
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_03:
+    needs: block_02
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_04:
+    needs: block_03
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_05:
+    needs: block_04
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_06:
+    needs: block_05
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_07:
+    needs: block_06
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_08:
+    needs: block_07
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_09:
+    needs: block_08
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_10:
+    needs: block_09
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_11:
+    needs: block_10
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+  block_12:
+    needs: block_11
+    if: ${{ !cancelled() && inputs.test_url == '' }}
+    uses: ./.github/workflows/interval.yml
+    secrets:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

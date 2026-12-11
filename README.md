@@ -1,7 +1,6 @@
 # harmony-uptime
 
-Off-Mac alarm for Harmony. A GitHub Actions cron (every 10 minutes, on GitHub's
-runners, not the Mac mini) probes `https://harmony.storybuds.ai/healthz` and pushes to
+Off-Mac alarm for Harmony. GitHub Actions runs a finite batch of health checks on its own runners. Each checks `https://harmony.storybuds.ai/healthz` and pushes to
 Vaughn's phone through ntfy.sh. The ntfy topic is a repository secret (`NTFY_TOPIC`);
 a copy lives on the Mac at `~/.harmony/secrets/ntfy-topic` (mode 0600).
 
@@ -14,7 +13,28 @@ Rules (`check.js`, tests in `check.test.js`):
 - One silent weekly "watcher is running" heartbeat. If that stops arriving, the watcher is dead.
 - If ntfy itself rejects a message the run fails, so GitHub's failure email is the backup channel.
 
-State lives on the `state` branch and is only committed when it changes.
+Alert state is committed to `state` only when it changes. Manual tests with an
+alternate URL run once and update a separate `test-state` branch.
+
+## How timing works
+
+One immediate check starts a batch. Twelve blocks of twelve checks follow.
+The GitHub environment `harmony-probe-interval` must have a nine-minute wait
+timer. Each check waits for its predecessor to finish before its timer begins.
+No runner is occupied while waiting. A batch provides at least 21 hours and
+36 minutes of coverage. Nothing dispatches itself.
+
+The hourly schedule queues a successor. Workflow concurrency allows one live
+batch and one pending successor. New scheduled starts can replace that pending
+run. Only the active batch writes production state. If no successor arrives
+during a whole batch, or GitHub itself stalls, coverage can still lapse.
+A manual run with the URL left blank starts or queues one production batch.
+
+Run `node cadence.js` with GitHub CLI to analyze the last seven days of
+successful probe step starts. The replay measures time to the deciding check,
+excluding retries, scheduling changes during an outage, and phone delivery.
+Two full three-attempt timeouts can add up to 170 seconds to the two waits.
+Inspect probe steps, not just workflow start times, when checking coverage.
 
 Why a separate public repo: scheduled Actions in a private repo bill against the
 2,000 free minutes a month, and a 10-minute cron needs ~4,400. Public repos run free.

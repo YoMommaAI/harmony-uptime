@@ -1,0 +1,101 @@
+name: Twelve delayed Harmony health checks
+on:
+  workflow_call:
+    secrets:
+      NTFY_TOPIC:
+        required: true
+permissions:
+  contents: write
+
+# Each timer begins when its predecessor finishes. No runner sleeps, no
+# deployments are created, and notification state has exactly one writer.
+jobs:
+  probe_01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: &interval
+      name: harmony-probe-interval
+      deployment: false
+    steps: &probe
+      - uses: actions/checkout@v4
+      - name: Check Harmony
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: bash run-probe.sh
+  probe_02:
+    needs: probe_01
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_03:
+    needs: probe_02
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_04:
+    needs: probe_03
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_05:
+    needs: probe_04
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_06:
+    needs: probe_05
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_07:
+    needs: probe_06
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_08:
+    needs: probe_07
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_09:
+    needs: probe_08
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_10:
+    needs: probe_09
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_11:
+    needs: probe_10
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe
+  probe_12:
+    needs: probe_11
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: *interval
+    steps: *probe

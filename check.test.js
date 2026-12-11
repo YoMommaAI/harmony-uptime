@@ -72,3 +72,22 @@ test('a login redirect is a failure, not a pass', async () => {
   const r = await probe('https://x/health', { attempts: 1 });
   assert.deepStrictEqual(r, { ok: false, reason: 'HTTP 302' });
 });
+
+test('replay counts real gaps and leaves unobserved decisions unknown', () => {
+  const { replay } = require('./cadence');
+  const samples = Array.from({length:1008}, (_,i) => T0 + i*10*MIN);
+  const result = replay(samples);
+  assert.strictEqual(result.measured, 1006);
+  assert.strictEqual(result.insufficientHistory, 2);
+  assert.strictEqual(result.worstDecisionSeconds, 1200);
+  assert.strictEqual(result.shortRestartQuiet, true);
+  assert.strictEqual(replay([T0, T0+15*60*MIN, T0+30*60*MIN]).worstDecisionSeconds, 108000);
+  assert.strictEqual(replay([T0,T0]).worstDecisionSeconds, null);
+});
+
+test('serial nine-minute checks notify once, recover once and tolerate a short restart', () => {
+  const { sent } = run([[T0, ok], [T0+9*MIN, bad], [T0+18*MIN, bad], [T0+27*MIN, bad],
+    [T0+36*MIN, ok], [T0+45*MIN, ok]]);
+  assert.deepStrictEqual(sent, ['down','up']);
+  assert.deepStrictEqual(run([[T0, ok], [T0+9*MIN, bad], [T0+18*MIN, ok]]).sent, []);
+});
