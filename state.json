@@ -1,7 +1,7 @@
 {
-  "status": "up",
-  "fails": 1,
+  "status": "down",
+  "fails": 2,
   "firstFailAt": 1797623252669,
-  "downAlertedAt": null,
+  "downAlertedAt": 1797624398239,
   "lastHeartbeatAt": 1797305761625
 }
