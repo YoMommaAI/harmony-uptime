@@ -1,6 +1,6 @@
 {
   "status": "down",
-  "fails": 21,
+  "fails": 22,
   "firstFailAt": 1797623252669,
   "downAlertedAt": 1797624398239,
   "lastHeartbeatAt": 1797305761625
